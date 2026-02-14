@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoyalStay Hotel & Analytics (Capstone Project)</title>
+    <style>
+        /* --- CSS VARIABLES & THEME --- */
+        :root {
+            --primary: #2c3e50;      
+            --accent: #2980b9;       
+            --secondary: #e67e22;    
+            --success: #27ae60;      
+            --danger: #c0392b;       
+            --light: #ecf0f1;
+            --white: #ffffff;
+            --dark: #1a1a1a;
+            
+            /* Data Warehouse Theme */
+            --dw-bg: #101018;
+            --dw-card: #1f1f2e;
+            --dw-text: #cfd8dc;
+            --dw-highlight: #00d2d3;
+            --dw-border: #37474f;
+
+            --sidebar-width: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+        body {
+            background-color: #f4f6f9;
+            color: var(--dark);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--primary);
+            color: var(--white);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100%;
+            left: 0;
+            top: 0;
+            z-index: 100;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .brand {
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--secondary);
+            letter-spacing: 1px;
+        }
+
+        .nav-links { list-style: none; padding: 20px 0; flex: 1; }
+
+        .nav-item {
+            padding: 15px 25px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: #bdc3c7;
+            transition: all 0.2s;
+            border-left: 5px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background-color: rgba(255,255,255,0.05);
+            color: var(--white);
+            border-left-color: var(--secondary);
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page { display: none; padding: 30px; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { margin-bottom: 20px; color: var(--primary); font-size: 2rem; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px; }
+        h3 { margin-bottom: 15px; color: var(--primary); }
+
+        /* --- BUTTONS & INPUTS --- */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .form-control { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 10px; }
+        label { font-weight: 600; color: #555; display: block; margin-bottom: 5px; }
+
+        /* --- HOME & SEARCH --- */
+        .hero-banner {
+            background: linear-gradient(rgba(44, 62, 80, 0.8), rgba(44, 62, 80, 0.8)), url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80') no-repeat center center/cover;
+            height: 300px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            color: white; text-align: center; margin-bottom: 30px;
+        }
+        
+        .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+        .room-card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        .room-img { width: 100%; height: 200px; object-fit: cover; }
+        .room-info { padding: 20px; }
+        .room-price { color: var(--secondary); font-size: 1.4rem; font-weight: bold; display: block; margin: 10px 0; }
+        .amenity-tag { background: #eee; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; color: #666; margin-right: 5px; }
+
+        /* --- ADMIN DASHBOARD --- */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border-left: 5px solid var(--accent); }
+        .stat-value { font-size: 2rem; font-weight: bold; color: var(--primary); }
+        
+        .admin-split { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        @media(max-width: 900px) { .admin-split { grid-template-columns: 1fr; } }
+
+        .admin-panel { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .facility-group { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 10px; }
+        .facility-check { display: flex; align-items: center; gap: 5px; }
+
+        .list-group { list-style: none; margin-top: 20px; }
+        .list-item { padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+
+        /* --- DATA WAREHOUSE PAGE (CAPSTONE FOCUS) --- */
+        #warehouse-page {
+            background-color: var(--dw-bg);
+            color: var(--dw-text);
+            min-height: 100vh;
+        }
+        
+        #warehouse-page h2 { color: var(--white); border-color: var(--dw-border); }
+        #warehouse-page h3 { color: var(--dw-highlight); }
+
+        .dw-flow {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            text-align: center;
+            border: 1px solid var(--dw-border);
+        }
+        .dw-flow span { font-weight: bold; color: var(--dw-highlight); }
+
+        .dw-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .dw-table {
+            background: var(--dw-card);
+            border: 1px solid var(--dw-border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .dw-table-header {
+            background: #151521;
+            padding: 12px;
+            border-bottom: 1px solid var(--dw-border);
+            display: flex; justify-content: space-between;
+            font-weight: bold; color: var(--dw-highlight);
+        }
+
+        .dw-table-grid {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'Consolas', monospace;
+            font-size: 0.85rem;
+        }
+
+        .dw-table-grid th, .dw-table-grid td {
+            padding: 10px;
+            border-bottom: 1px solid #2a2a3d;
+            text-align: left;
+        }
+        .dw-table-grid th { color: #7f8c8d; font-size: 0.75rem; text-transform: uppercase; }
+
+        .badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; margin-left: 5px; }
+        .bg-fact { background: #e74c3c; color: white; }
+        .bg-dim { background: #3498db; color: white; }
+
+        .analytics-box {
+            background: #2c3e50;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+            border-left: 4px solid var(--success);
+        }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal { background: white; padding: 30px; border-radius: 12px; width: 90%; max-width: 500px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+        <div class="brand">ROYAL<span style="color:white">DW</span></div>
+        <ul class="nav-links">
+            <li class="nav-item active" onclick="navigate('home')"><span>🏠</span> Home</li>
+            <li class="nav-item" onclick="navigate('search')"><span>🔍</span> Room Search</li>
+            <li class="nav-item" onclick="navigate('admin')"><span>⚙️</span> Admin Dashboard</li>
+            <li class="nav-item" onclick="navigate('warehouse')"><span>📊</span> Data Warehouse</li>
+        </ul>
+        <div style="padding:20px; text-align:center; opacity:0.5; font-size:0.8rem;">Capstone v2.0</div>
+    </nav>
+
+    <main class="main-content">
+        
+        <!-- HOME PAGE -->
+        <section id="home-page" class="page active">
+            <div class="hero-banner">
+                <div>
+                    <h1>Smart Hotel Analytics</h1>
+                    <p>Integrated Booking System & Data Warehouse Solution</p>
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 40px;">
+                <button class="btn btn-primary" style="padding: 15px 30px;" onclick="navigate('search')">Start Booking</button>
+            </div>
+        </section>
+
+        <!-- SEARCH PAGE -->
+        <section id="search-page" class="page">
+            <h2>Available Rooms</h2>
+            <div class="room-grid" id="room-results">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- ADMIN DASHBOARD PAGE -->
+        <section id="admin-page" class="page">
+            <h2>Admin Dashboard</h2>
+            
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div style="color:#777">Total Revenue</div>
+                    <div class="stat-value" id="stat-revenue">₹0</div>
+                </div>
+                <div class="stat-card" style="border-color: var(--secondary)">
+                    <div style="color:#777">Total Rooms</div>
+                    <div class="stat-value" id="stat-rooms">0</div>
+                </div>
+                <div class="stat-card" style="border-color: var(--success)">
+                    <div style="color:#777">Active Managers</div>
+                    <div class="stat-value" id="stat-managers">0</div>
+                </div>
+            </div>
+
+            <div class="admin-split">
+                <!-- Add Room Panel -->
+                <div class="admin-panel">
+                    <h3><span style="font-size:1.2rem; margin-right:10px;">➕</span> Add New Room</h3>
+                    <form id="addRoomForm" onsubmit="addRoom(event)">
+                        <label>Room Name</label>
+                        <input type="text" id="newRoomName" class="form-control" placeholder="e.g. Ocean View Suite" required>
+                        
+                        <label>Price per Night (₹)</label>
+                        <input type="number" id="newRoomPrice" class="form-control" placeholder="5000" required>
+                        
+                        <label>Room Type</label>
+                        <select id="newRoomType" class="form-control">
+                            <option value="Standard">Standard</option>
+                            <option value="Deluxe">Deluxe</option>
+                            <option value="Suite">Suite</option>
+                            <option value="Family">Family</option>
+                        </select>
+
+                        <label>Facilities</label>
+                        <div class="facility-group">
+                            <label class="facility-check"><input type="checkbox" name="facilities" value="WiFi"> WiFi</label>
+                            <label class="facility-check"><input type="checkbox" name="facilities" value="AC"> AC</label>
+                            <label class="facility-check"><input type="checkbox" name="facilities" value="Pool"> Pool</label>
+                            <label class="facility-check"><input type="checkbox" name="facilities" value="Breakfast"> Breakfast</label>
+                            <label class="facility-check"><input type="checkbox" name="facilities" value="Mini Bar"> Mini Bar</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-success" style="width:100%; margin-top:10px;">Save Room</button>
+                    </form>
+                </div>
+
+                <!-- Add Manager Panel -->
+                <div class="admin-panel">
+                    <h3><span style="font-size:1.2rem; margin-right:10px;">👤</span> Add Manager</h3>
+                    <form id="addManagerForm" onsubmit="addManager(event)">
+                        <label>Manager Name</label>
+                        <input type="text" id="newManagerName" class="form-control" required>
+                        
+                        <label>Employee ID</label>
+                        <input type="text" id="newManagerId" class="form-control" placeholder="EMP-123" required>
+
+                        <label>Email</label>
+                        <input type="email" id="newManagerEmail" class="form-control" required>
+
+                        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:10px;">Add Manager</button>
+                    </form>
+
+                    <h4 style="margin-top:30px;">Current Managers</h4>
+                    <ul class="list-group" id="manager-list">
+                        <li class="list-item" style="color:#999; text-align:center;">No managers added.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Recent Bookings Table -->
+            <div class="admin-panel" style="margin-top:30px;">
+                <h3>Recent Transactions</h3>
+                <table class="dw-table-grid" style="width:100%; background:white;">
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Customer</th>
+                            <th>Room</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-booking-list">
+                        <tr><td colspan="4" style="text-align:center;">No bookings yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+
+        <!-- DATA WAREHOUSE PAGE (UNDERSTANDABLE FOR CAPSTONE) -->
+        <section id="warehouse-page" class="page">
+            <h2>Data Warehouse Schema</h2>
+            
+            <div class="dw-flow">
+                <h3>🔄 The ETL Pipeline (Extract, Transform, Load)</h3>
+                <p style="margin-top:10px; line-height:1.6;">
+                    <strong>Step 1 (Source):</strong> Data enters via <span style="color:white; background:#e67e22; padding:2px 5px; border-radius:4px;">Admin Panel</span> (Rooms/Managers) and <span style="color:white; background:#2980b9; padding:2px 5px; border-radius:4px;">Customer App</span> (Bookings).<br>
+                    <strong>Step 2 (Transform):</strong> Data is Normalized. Repeated info (like Room Names) is separated into Dimension Tables.<br>
+                    <strong>Step 3 (Load):</strong> Data is stored in the Star Schema below for Analytics.
+                </p>
+            </div>
+
+            <div class="dw-grid">
+                
+                <!-- DIMENSION: ROOM -->
+                <div class="dw-table">
+                    <div class="dw-table-header">
+                        Dim_Room <span class="badge bg-dim">Dimension</span>
+                    </div>
+                    <table class="dw-table-grid">
+                        <thead>
+                            <tr>
+                                <th>Room_Key (PK)</th>
+                                <th>Name</th>
+                                <th>Facilities</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dw-room-body">
+                            <tr><td colspan="3" style="text-align:center; color:#555;">No Data</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- DIMENSION: CUSTOMER -->
+                <div class="dw-table">
+                    <div class="dw-table-header">
+                        Dim_Customer <span class="badge bg-dim">Dimension</span>
+                    </div>
+                    <table class="dw-table-grid">
+                        <thead>
+                            <tr>
+                                <th>Cust_Key (PK)</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dw-customer-body">
+                            <tr><td colspan="3" style="text-align:center; color:#555;">No Data</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                 <!-- DIMENSION: MANAGER -->
+                 <div class="dw-table">
+                    <div class="dw-table-header">
+                        Dim_Manager <span class="badge bg-dim">Dimension</span>
+                    </div>
+                    <table class="dw-table-grid">
+                        <thead>
+                            <tr>
+                                <th>Mgr_Key (PK)</th>
+                                <th>Name</th>
+                                <th>Role</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dw-manager-body">
+                            <tr><td colspan="3" style="text-align:center; color:#555;">No Data</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- FACT: BOOKINGS -->
+                <div class="dw-table" style="border-color: #c0392b;">
+                    <div class="dw-table-header" style="border-bottom-color: #c0392b;">
+                        Fact_Bookings <span class="badge bg-fact">Fact Table</span>
+                    </div>
+                    <table class="dw-table-grid">
+                        <thead>
+                            <tr>
+                                <th>Booking_Key</th>
+                                <th>Room_Key (FK)</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dw-fact-body">
+                            <tr><td colspan="3" style="text-align:center; color:#555;">No Data</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <!-- ANALYTICS INSIGHT -->
+            <div class="analytics-box">
+                <h3>📈 Analytics Insight (Generated by DW)</h3>
+                <p id="dw-insight-text">Insufficient data to generate insights. Please add rooms and make bookings.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- BOOKING MODAL -->
+    <div class="modal-overlay" id="bookingModal">
+        <div class="modal">
+            <h2>Book Room</h2>
+            <form onsubmit="processBooking(event)">
+                <input type="hidden" id="bookRoomId">
+                <input type="hidden" id="bookPrice">
+                
+                <p style="margin-bottom:15px;"><strong>Room:</strong> <span id="bookRoomName"></span></p>
+                <p style="margin-bottom:15px;"><strong>Total:</strong> <span id="bookTotalPrice"></span></p>
+
+                <label>Your Name</label>
+                <input type="text" id="bookName" class="form-control" required>
+                
+                <label>Email</label>
+                <input type="email" id="bookEmail" class="form-control" required>
+
+                <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn btn-danger" onclick="document.getElementById('bookingModal').style.display='none'">Cancel</button>
+                    <button type="submit" class="btn btn-success">Confirm & Pay</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        /* --- MOCK DATA --- */
+        const rooms = [
+            { id: 101, name: "Deluxe Sea View", price: 4500, img: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=400&q=80", type: "Deluxe", facilities: ["WiFi", "AC", "Pool"] },
+            { id: 102, name: "Royal Suite", price: 12000, img: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=400&q=80", type: "Suite", facilities: ["WiFi", "Mini Bar", "Breakfast"] },
+            { id: 103, name: "Standard Double", price: 2500, img: "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=400&q=80", type: "Standard", facilities: ["WiFi", "AC"] }
+        ];
+
+        let managers = [];
+        
+        // Data Warehouse Store
+        let dwData = {
+            dimRoom: [],
+            dimCustomer: [],
+            dimManager: [],
+            factBookings: []
+        };
+
+        /* --- NAVIGATION --- */
+        function navigate(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(`${pageId}-page`).classList.add('active');
+            event.currentTarget.classList.add('active');
+
+            if(pageId === 'search') renderRooms();
+            if(pageId === 'admin') updateAdminStats();
+            if(pageId === 'warehouse') renderWarehouse();
+        }
+
+        /* --- ADMIN LOGIC (ADD ROOM & MANAGER) --- */
+        function addRoom(e) {
+            e.preventDefault();
+            const name = document.getElementById('newRoomName').value;
+            const price = parseInt(document.getElementById('newRoomPrice').value);
+            const type = document.getElementById('newRoomType').value;
+            
+            // Get Facilities
+            const checkboxes = document.querySelectorAll('input[name="facilities"]:checked');
+            const facilities = Array.from(checkboxes).map(c => c.value);
+
+            // 1. Add to Customer App Data
+            const newRoom = {
+                id: Date.now(),
+                name,
+                price,
+                type,
+                img: "https://images.unsplash.com/photo-1631049399160-fd4f424e898e?auto=format&fit=crop&w=400&q=80", // Generic bed for new rooms
+                facilities
+            };
+            rooms.push(newRoom);
+
+            // 2. Add to Data Warehouse (ETL)
+            dwData.dimRoom.push({
+                Room_Key: `RM-${newRoom.id}`,
+                Room_Name: name,
+                Type: type,
+                Facilities: facilities.join(', ')
+            });
+
+            // Reset & Alert
+            e.target.reset();
+            updateAdminStats();
+            alert("Room Added! Check Search Page and Data Warehouse.");
+        }
+
+        function addManager(e) {
+            e.preventDefault();
+            const name = document.getElementById('newManagerName').value;
+            const id = document.getElementById('newManagerId').value;
+            const email = document.getElementById('newManagerEmail').value;
+
+            // 1. Add to App Data
+            managers.push({ name, id, email });
+
+            // 2. Add to Data Warehouse
+            dwData.dimManager.push({
+                Mgr_Key: `MGR-${id}`,
+                Name: name,
+                Email: email,
+                Role: "Admin"
+            });
+
+            e.target.reset();
+            updateAdminStats();
+        }
+
+        function updateAdminStats() {
+            // Calculate Revenue from Fact Table
+            const revenue = dwData.factBookings.reduce((sum, b) => sum + b.Revenue, 0);
+            
+            document.getElementById('stat-revenue').innerText = `₹${revenue.toLocaleString()}`;
+            document.getElementById('stat-rooms').innerText = rooms.length;
+            document.getElementById('stat-managers').innerText = managers.length;
+
+            // Render Manager List
+            const list = document.getElementById('manager-list');
+            list.innerHTML = managers.length ? '' : '<li class="list-item" style="color:#999">No managers added.</li>';
+            managers.forEach(m => {
+                list.innerHTML += `<li class="list-item"><span>${m.name}</span> <small>${m.id}</small></li>`;
+            });
+
+            // Render Recent Bookings Table
+            const bookingList = document.getElementById('admin-booking-list');
+            if (dwData.factBookings.length === 0) {
+                bookingList.innerHTML = '<tr><td colspan="4" style="text-align:center;">No bookings yet.</td></tr>';
+            } else {
+                bookingList.innerHTML = dwData.factBookings.slice().reverse().map(b => `
+                    <tr>
+                        <td>${b.Booking_Key}</td>
+                        <td>${b.Customer_Name}</td>
+                        <td>${b.Room_Name}</td>
+                        <td style="color:var(--success); font-weight:bold;">₹${b.Revenue.toLocaleString()}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        /* --- SEARCH & BOOKING --- */
+        function renderRooms() {
+            const grid = document.getElementById('room-results');
+            grid.innerHTML = rooms.map(r => `
+                <div class="room-card">
+                    <img src="${r.img}" class="room-img">
+                    <div class="room-info">
+                        <span style="color:#888; font-size:0.8rem; text-transform:uppercase;">${r.type}</span>
+                        <h3 style="margin:5px 0;">${r.name}</h3>
+                        <span class="room-price">₹${r.price.toLocaleString()} / night</span>
+                        <div style="margin:10px 0;">
+                            ${r.facilities.map(f => `<span class="amenity-tag">${f}</span>`).join('')}
+                        </div>
+                        <button class="btn btn-primary" style="width:100%" onclick="openBooking(${r.id})">Book Now</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openBooking(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            document.getElementById('bookRoomId').value = roomId;
+            document.getElementById('bookRoomName').innerText = room.name;
+            document.getElementById('bookPrice').value = room.price;
+            document.getElementById('bookTotalPrice').innerText = `₹${room.price.toLocaleString()}`;
+            document.getElementById('bookingModal').style.display = 'flex';
+        }
+
+        function processBooking(e) {
+            e.preventDefault();
+            const roomId = parseInt(document.getElementById('bookRoomId').value);
+            const room = rooms.find(r => r.id === roomId);
+            const name = document.getElementById('bookName').value;
+            const email = document.getElementById('bookEmail').value;
+
+            // 1. Add to DW: Dim_Customer
+            dwData.dimCustomer.push({
+                Cust_Key: `CUS-${Date.now()}`,
+                Name: name,
+                Email: email
+            });
+
+            // 2. Add to DW: Fact_Bookings
+            dwData.factBookings.push({
+                Booking_Key: `BK-${Date.now()}`,
+                Room_Key: `RM-${roomId}`,
+                Customer_Name: name, // Denormalized for easy table viewing
+                Room_Name: room.name,
+                Revenue: room.price,
+                Date: new Date().toLocaleDateString()
+            });
+
+            document.getElementById('bookingModal').style.display = 'none';
+            e.target.reset();
+            alert("Booking Successful!");
+            updateAdminStats(); // Update revenue stats
+        }
+
+        /* --- DATA WAREHOUSE VISUALIZATION --- */
+        function renderWarehouse() {
+            const renderTable = (tbodyId, data, keys) => {
+                const tbody = document.getElementById(tbodyId);
+                if (!data.length) return;
+
+                // Show only last 3 rows for cleanliness
+                const recent = data.slice(-3).reverse();
+
+                tbody.innerHTML = recent.map(row => `
+                    <tr>
+                        ${keys.map(k => `<td>${row[k]}</td>`).join('')}
+                    </tr>
+                `).join('');
+            };
+
+            renderTable('dw-room-body', dwData.dimRoom, ['Room_Key', 'Room_Name', 'Facilities']);
+            renderTable('dw-customer-body', dwData.dimCustomer, ['Cust_Key', 'Name', 'Email']);
+            renderTable('dw-manager-body', dwData.dimManager, ['Mgr_Key', 'Name', 'Role']);
+            renderTable('dw-fact-body', dwData.factBookings, ['Booking_Key', 'Room_Key', 'Revenue']);
+
+            // Generate Insight
+            if (dwData.factBookings.length > 0) {
+                const totalRev = dwData.factBookings.reduce((sum, b) => sum + b.Revenue, 0);
+                const avgRev = Math.round(totalRev / dwData.factBookings.length);
+                document.getElementById('dw-insight-text').innerHTML = `
+                    <strong>Analysis:</strong> Based on ${dwData.factBookings.length} bookings, Total Revenue is <span style="color:#2ecc71; font-weight:bold;">₹${totalRev.toLocaleString()}</span>. 
+                    Average Order Value is ₹${avgRev.toLocaleString()}.
+                `;
+            }
+        }
+
+        // Initialize
+        renderRooms();
+        updateAdminStats();
+    </script>
+</body>
+</html>
